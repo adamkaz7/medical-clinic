@@ -1,12 +1,10 @@
 package com.adamkaz7.medicalclinic.command;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public record CreateDoctorCommand(
-        @NotBlank String email,
-        @NotBlank String password,
-        @NotBlank String firstName,
-        @NotBlank String lastName,
+        @NotNull Long userId,
         @NotBlank String specialization
 ) {
 }

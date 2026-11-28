@@ -25,16 +25,16 @@ public class MedicalFacilityService {
 
     @Transactional
     public MedicalFacilityDto addMedicalFacility(CreateMedicalFacilityCommand command) {
+        log.info("Creating medical facility: name={}", command.name());
         if (medicalFacilityRepository.existsByName(command.name())) {
             throw new MedicalFacilityAlreadyExistsException(command.name());
         }
-        log.info("Creating medical facility: name={}", command.name());
         MedicalFacility facility = medicalFacilityMapper.toEntity(command);
         facility = medicalFacilityRepository.save(facility);
+        log.info("Medical facility created: facilityId={}", facility.getId());
         return medicalFacilityMapper.toDto(facility);
     }
 
-    @Transactional
     public Page<MedicalFacilityDto> getAllMedicalFacilities(Pageable pageable) {
         return medicalFacilityRepository.findAll(pageable)
                 .map(medicalFacilityMapper::toDto);
@@ -48,21 +48,23 @@ public class MedicalFacilityService {
 
     @Transactional
     public MedicalFacilityDto updateMedicalFacility(Long facilityId, UpdateMedicalFacilityCommand command) {
+        log.info("Updating medical facility: facilityId={}", facilityId);
         MedicalFacility facility = findMedicalFacilityById(facilityId);
         if (!facility.getName().equals(command.name()) && medicalFacilityRepository.existsByName(command.name())) {
             throw new MedicalFacilityAlreadyExistsException(command.name());
         }
-        log.info("Updating medical facility: facilityId={}", facilityId);
         facility.updateMedicalFacility(command);
         facility = medicalFacilityRepository.save(facility);
+        log.info("Medical facility updated: facilityId={}", facilityId);
         return medicalFacilityMapper.toDto(facility);
     }
 
     @Transactional
     public void deleteMedicalFacility(Long facilityId) {
-        MedicalFacility facility = findMedicalFacilityById(facilityId);
         log.info("Deleting medical facility: facilityId={}", facilityId);
+        MedicalFacility facility = findMedicalFacilityById(facilityId);
         medicalFacilityRepository.delete(facility);
+        log.info("Medical facility deleted: facilityId={}", facilityId);
     }
 
     private MedicalFacility findMedicalFacilityById(Long facilityId) {

@@ -29,13 +29,11 @@ public class PatientService {
     private final PatientValidator patientValidator;
     private final UserRepository userRepository;
 
-    @Transactional
     public Page<PatientDto> getAllPatients(Pageable pageable) {
         return patientRepository.findAll(pageable)
                 .map(patientMapper::toDto);
     }
 
-    @Transactional
     public PatientDto getPatientByEmail(String email) {
         Patient patient = findPatientByEmail(email);
         return patientMapper.toDto(patient);
@@ -43,6 +41,7 @@ public class PatientService {
 
     @Transactional
     public PatientDto addPatient(CreatePatientCommand command) {
+        log.info("Creating patient profile: userId={}", command.userId());
         User user = userRepository.findById(command.userId())
                 .orElseThrow(() -> new UserNotFoundException(command.userId()));
         patientValidator.validateUserAssignment(
@@ -51,27 +50,29 @@ public class PatientService {
         if (patientRepository.existsByIdCardNo(command.idCardNo())) {
             throw new PatientAlreadyExistsException(command.idCardNo());
         }
-        log.info("Creating patient profile: userId={}", command.userId());
         Patient patient = patientMapper.toEntity(command);
         patient.assignUser(user);
         patient = patientRepository.save(patient);
+        log.info("Patient profile created: patientId={}, userId={}", patient.getId(), command.userId());
         return patientMapper.toDto(patient);
     }
 
     @Transactional
     public void deletePatientByEmail(String email) {
+        log.info("Deleting patient profile");
         Patient patient = findPatientByEmail(email);
-        log.info("Deleting patient profile: patientId={}", patient.getId());
         patientRepository.delete(patient);
+        log.info("Patient profile deleted: patientId={}", patient.getId());
     }
 
     @Transactional
     public PatientDto updatePatientByEmail(String email, UpdatePatientCommand command) {
+        log.info("Updating patient profile");
         Patient patient = findPatientByEmail(email);
         patientValidator.validateIdCardNoUnchanged(patient.getIdCardNo(), command.idCardNo());
-        log.info("Updating patient profile: patientId={}", patient.getId());
         patient.updatePatient(command);
         patient = patientRepository.save(patient);
+        log.info("Patient profile updated: patientId={}", patient.getId());
         return patientMapper.toDto(patient);
     }
 

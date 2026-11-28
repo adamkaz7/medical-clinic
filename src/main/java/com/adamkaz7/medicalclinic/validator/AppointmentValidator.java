@@ -6,6 +6,7 @@ import com.adamkaz7.medicalclinic.model.Appointment;
 import com.adamkaz7.medicalclinic.model.Doctor;
 import com.adamkaz7.medicalclinic.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -33,7 +34,7 @@ public class AppointmentValidator {
     }
 
     public void validateDoctorAvailability(Doctor doctor, LocalDateTime startTime, LocalDateTime endTime) {
-        if (appointmentRepository.existsByDoctor_IdAndStartTimeLessThanAndEndTimeGreaterThan(doctor.getId(), endTime, startTime)) {
+        if (appointmentRepository.existsOverlappingAppointment(doctor.getId(), startTime, endTime)) {
             throw new AppointmentAlreadyExistsException(doctor.getId());
         }
     }

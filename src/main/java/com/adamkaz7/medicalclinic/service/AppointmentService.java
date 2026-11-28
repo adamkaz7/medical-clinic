@@ -34,36 +34,39 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentDto addAppointment(CreateAppointmentCommand command) {
+        log.info("Creating appointment: doctorId={}, startTime={}, endTime={}",
+                command.doctorId(), command.startTime(), command.endTime());
         appointmentValidator.validateAppointmentTime(command.startTime(), command.endTime());
         Doctor doctor = doctorRepository.findById(command.doctorId())
                 .orElseThrow(() -> new DoctorNotFoundException(command.doctorId()));
         appointmentValidator.validateDoctorAvailability(doctor, command.startTime(), command.endTime());
-        log.info("Creating appointment: doctorId={}, startTime={}, endTime={}",
-                command.doctorId(), command.startTime(), command.endTime());
         Appointment appointment = appointmentMapper.toEntity(command);
         appointment.assignDoctor(doctor);
         appointment = appointmentRepository.save(appointment);
+        log.info("Appointment created: appointmentId={}, doctorId={}",
+                appointment.getId(), command.doctorId());
         return appointmentMapper.toDto(appointment);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Page<AppointmentDto> getAllAppointments(Pageable pageable) {
         return appointmentRepository
-                .findAllByPatientIsNullAndStartTimeAfterOrderByStartTime(LocalDateTime.now(), pageable)
+                .findAvailableAppointments(LocalDateTime.now(), pageable)
                 .map(appointmentMapper::toDto);
     }
 
     @Transactional
     public void assignPatientToAppointment(Long appointmentId, Long patientId) {
+        log.info("Booking appointment: appointmentId={}, patientId={}", appointmentId, patientId);
         Appointment appointment = findAppointmentById(appointmentId);
         Patient patient = findPatientById(patientId);
         appointmentValidator.validatePatientAvailability(appointment);
-        log.info("Booking appointment: appointmentId={}, patientId={}", appointmentId, patientId);
         appointment.assignPatient(patient);
         appointmentRepository.save(appointment);
+        log.info("Appointment booked: appointmentId={}, patientId={}", appointmentId, patientId);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public AppointmentDto getAppointmentById(Long appointmentId) {
         Appointment appointment = findAppointmentById(appointmentId);
         return appointmentMapper.toDto(appointment);
@@ -71,10 +74,11 @@ public class AppointmentService {
 
     @Transactional
     public void deleteAppointment(Long appointmentId) {
+        log.info("Deleting appointment: appointmentId={}", appointmentId);
         Appointment appointment = findAppointmentById(appointmentId);
         appointmentValidator.validatePatientAvailability(appointment);
-        log.info("Deleting appointment: appointmentId={}", appointmentId);
         appointmentRepository.delete(appointment);
+        log.info("Appointment deleted: appointmentId={}", appointmentId);
     }
 
     private Appointment findAppointmentById(Long appointmentId) {

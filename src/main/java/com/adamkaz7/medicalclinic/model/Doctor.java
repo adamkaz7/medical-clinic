@@ -7,7 +7,9 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -30,30 +32,21 @@ public class Doctor {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(unique = true, nullable = false)
-    private String email;
     @ToString.Exclude
-    @Column(nullable = false)
-    private String password;
-    @Column (name = "FIRST_NAME", nullable = false)
-    private String firstName;
-    @Column (name = "LAST_NAME",  nullable = false)
-    private String lastName;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "USER_ID", nullable = false, unique = true)
+    private User user;
     @Column(nullable = false)
     private String specialization;
     @ToString.Exclude
     @ManyToMany(mappedBy = "doctors", fetch = FetchType.LAZY)
     private Set<MedicalFacility> medicalFacilities = new HashSet<>();
 
-    public void changePassword(String newPassword) {
-        this.password = newPassword;
+    public void assignUser(User user) {
+        this.user = user;
     }
 
     public void updateDoctor(UpdateDoctorCommand command) {
-        this.email = command.email();
-        this.password = command.password();
-        this.firstName = command.firstName();
-        this.lastName = command.lastName();
         this.specialization = command.specialization();
     }
 
