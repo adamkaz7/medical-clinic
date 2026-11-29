@@ -3,6 +3,7 @@ package com.adamkaz7.medicalclinic.controller;
 import com.adamkaz7.medicalclinic.command.CreateMedicalFacilityCommand;
 import com.adamkaz7.medicalclinic.command.UpdateMedicalFacilityCommand;
 import com.adamkaz7.medicalclinic.dto.MedicalFacilityDto;
+import com.adamkaz7.medicalclinic.dto.PageDto;
 import com.adamkaz7.medicalclinic.service.MedicalFacilityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,8 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @Tag(name = "Facilities", description = "Facilities management")
 @RestController
@@ -58,8 +58,8 @@ public class MedicalFacilityController {
     @Operation(summary = "Get all medical facilities")
     @ApiResponse(responseCode = "200", description = "Medical facility list")
     @GetMapping
-    public List<MedicalFacilityDto> getAllMedicalFacilities() {
-        return medicalFacilityService.getAllMedicalFacilities();
+    public PageDto<MedicalFacilityDto> getAllMedicalFacilities(Pageable pageable) {
+        return PageDto.from(medicalFacilityService.getAllMedicalFacilities(pageable));
     }
 
     @Operation(summary = "Delete medical facility by ID")

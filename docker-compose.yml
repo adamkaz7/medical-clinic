@@ -1,0 +1,34 @@
+services:
+  app:
+    image: medical-clinic:latest
+    build:
+      context: .
+    container_name: medical-clinic-app
+    depends_on:
+      - db
+    ports:
+      - "8081:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/medicalclinic
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+
+  db:
+    image: postgres:17
+    container_name: medical-clinic-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: medicalclinic
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+
+  pgAdmin:
+    image: dpage/pgadmin4
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      - PGADMIN_DEFAULT_PASSWORD=password
+    ports:
+      - "80:80"
+    depends_on:
+      - db

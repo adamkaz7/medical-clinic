@@ -11,10 +11,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
@@ -64,62 +67,78 @@ public class PatientControllerTest {
     @Test
     void getAllPatients_PatientsExist_ReturnOk() throws Exception {
         // given
-        when(patientService.getAllPatients()).thenReturn(List.of(patientDto, secondPatientDto));
-        // when
-        ResultActions result = mockMvc.perform(get("/patients"));
-        // then
-        result.andExpectAll(
-                status().isOk(),
-                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
-                jsonPath("$").isArray(),
-                jsonPath("$.length()").value(2),
-                jsonPath("$[0].user.email").value(EMAIL),
-                jsonPath("$[0].idCardNo").value("TEST08"),
-                jsonPath("$[0].user.firstName").value("John"),
-                jsonPath("$[0].user.lastName").value("Doe"),
-                jsonPath("$[0].phoneNumber").value("123456789"),
-                jsonPath("$[0].birthday").value("2000-01-10"),
-                jsonPath("$[1].user.email").value("jane@example.com"),
-                jsonPath("$[0].user.password").doesNotExist(),
-                jsonPath("$[1].user.password").doesNotExist()
+        Pageable pageable = PageRequest.of(1, 2);
+        Page<PatientDto> patients = new PageImpl<>(
+                List.of(patientDto, secondPatientDto),
+                pageable,
+                6
         );
-        verify(patientService).getAllPatients();
+        when(patientService.getAllPatients(pageable)).thenReturn(patients);
+        // when & then
+        mockMvc.perform(get("/patients")
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andExpectAll(
+                        status().isOk(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
+                        jsonPath("$.content").isArray(),
+                        jsonPath("$.content.length()").value(2),
+                        jsonPath("$.content[0].user.email").value(EMAIL),
+                        jsonPath("$.content[0].idCardNo").value("TEST08"),
+                        jsonPath("$.content[0].user.firstName").value("John"),
+                        jsonPath("$.content[0].user.lastName").value("Doe"),
+                        jsonPath("$.content[0].phoneNumber").value("123456789"),
+                        jsonPath("$.content[0].birthday").value("2000-01-10"),
+                        jsonPath("$.content[1].user.email").value("jane@example.com"),
+                        jsonPath("$.content[0].user.password").doesNotExist(),
+                        jsonPath("$.content[1].user.password").doesNotExist(),
+                        jsonPath("$.number").value(1),
+                        jsonPath("$.size").value(2),
+                        jsonPath("$.totalElements").value(6),
+                        jsonPath("$.totalPages").value(3)
+                );
+        verify(patientService).getAllPatients(pageable);
     }
 
     @Test
-    void getAllPatients_NoPatientsExist_ReturnEmptyList() throws Exception {
+    void getAllPatients_NoPatientsExist_ReturnEmptyPage() throws Exception {
         // given
-        when(patientService.getAllPatients()).thenReturn(List.of());
-        // when
-        ResultActions result = mockMvc.perform(get("/patients"));
-        // then
-        result.andExpectAll(
-                status().isOk(),
-                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
-                jsonPath("$").isArray(),
-                jsonPath("$").isEmpty()
-        );
-        verify(patientService).getAllPatients();
+        Pageable pageable = PageRequest.of(0, 2);
+        when(patientService.getAllPatients(pageable)).thenReturn(Page.empty(pageable));
+        // when & then
+        mockMvc.perform(get("/patients")
+                        .param("page", "0")
+                        .param("size", "2"))
+                .andExpectAll(
+                        status().isOk(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
+                        jsonPath("$.content").isArray(),
+                        jsonPath("$.content").isEmpty(),
+                        jsonPath("$.number").value(0),
+                        jsonPath("$.size").value(2),
+                        jsonPath("$.totalElements").value(0),
+                        jsonPath("$.totalPages").value(0)
+                );
+        verify(patientService).getAllPatients(pageable);
     }
 
     @Test
     void getPatientByEmail_PatientExist_ReturnOk() throws Exception {
         // given
         when(patientService.getPatientByEmail(EMAIL)).thenReturn(patientDto);
-        // when
-        ResultActions result = mockMvc.perform(get("/patients/{email}", EMAIL));
-        // then
-        result.andExpectAll(
-                status().isOk(),
-                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
-                jsonPath("$.user.email").value(EMAIL),
-                jsonPath("$.idCardNo").value("TEST08"),
-                jsonPath("$.user.firstName").value("John"),
-                jsonPath("$.user.lastName").value("Doe"),
-                jsonPath("$.phoneNumber").value("123456789"),
-                jsonPath("$.birthday").value("2000-01-10"),
-                jsonPath("$.user.password").doesNotExist()
-        );
+        // when & then
+        mockMvc.perform(get("/patients/{email}", EMAIL))
+                .andExpectAll(
+                        status().isOk(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
+                        jsonPath("$.user.email").value(EMAIL),
+                        jsonPath("$.idCardNo").value("TEST08"),
+                        jsonPath("$.user.firstName").value("John"),
+                        jsonPath("$.user.lastName").value("Doe"),
+                        jsonPath("$.phoneNumber").value("123456789"),
+                        jsonPath("$.birthday").value("2000-01-10"),
+                        jsonPath("$.user.password").doesNotExist()
+                );
         verify(patientService).getPatientByEmail(EMAIL);
     }
 
@@ -134,22 +153,20 @@ public class PatientControllerTest {
         );
         when(patientService.addPatient(command)).thenReturn(patientDto);
         // when
-        ResultActions result = mockMvc.perform(post("/patients")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(jsonMapper.writeValueAsString(command))
-        );
-        // then
-        result.andExpectAll(
-                status().isCreated(),
-                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
-                jsonPath("$.user.email").value(EMAIL),
-                jsonPath("$.idCardNo").value("TEST08"),
-                jsonPath("$.phoneNumber").value("123456789"),
-                jsonPath("$.user.firstName").value("John"),
-                jsonPath("$.user.lastName").value("Doe"),
-                jsonPath("$.birthday").value("2000-01-10"),
-                jsonPath("$.user.password").doesNotExist()
-        );
+        mockMvc.perform(post("/patients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(command)))
+                .andExpectAll(
+                        status().isCreated(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
+                        jsonPath("$.user.email").value(EMAIL),
+                        jsonPath("$.idCardNo").value("TEST08"),
+                        jsonPath("$.phoneNumber").value("123456789"),
+                        jsonPath("$.user.firstName").value("John"),
+                        jsonPath("$.user.lastName").value("Doe"),
+                        jsonPath("$.birthday").value("2000-01-10"),
+                        jsonPath("$.user.password").doesNotExist()
+                );
         verify(patientService).addPatient(command);
     }
 
@@ -168,37 +185,32 @@ public class PatientControllerTest {
                 patientDto.user()
         );
         when(patientService.updatePatientByEmail(EMAIL, command)).thenReturn(updatedDto);
-        // when
-        ResultActions result = mockMvc.perform(post("/patients/{email}", EMAIL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(jsonMapper.writeValueAsString(command))
-        );
-        // then
-        result.andExpectAll(
-                status().isOk(),
-                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
-                jsonPath("$.user.email").value(EMAIL),
-                jsonPath("$.idCardNo").value("TEST08"),
-                jsonPath("$.user.firstName").value("John"),
-                jsonPath("$.user.lastName").value("Doe"),
-                jsonPath("$.phoneNumber").value("555666777"),
-                jsonPath("$.birthday").value("2000-01-10"),
-                jsonPath("$.user.password").doesNotExist()
-        );
+        // when & then
+        mockMvc.perform(post("/patients/{email}", EMAIL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(command)))
+                .andExpectAll(
+                        status().isOk(),
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
+                        jsonPath("$.user.email").value(EMAIL),
+                        jsonPath("$.idCardNo").value("TEST08"),
+                        jsonPath("$.user.firstName").value("John"),
+                        jsonPath("$.user.lastName").value("Doe"),
+                        jsonPath("$.phoneNumber").value("555666777"),
+                        jsonPath("$.birthday").value("2000-01-10"),
+                        jsonPath("$.user.password").doesNotExist()
+                );
         verify(patientService).updatePatientByEmail(EMAIL, command);
     }
 
     @Test
     void deletePatient_PatientExist_ReturnsNoContent() throws Exception {
-        // when
-        ResultActions result = mockMvc.perform(
-                delete("/patients/{email}", EMAIL)
-        );
-        // then
-        result.andExpectAll(
-                status().isNoContent(),
-                content().string("")
-        );
+        // when & then
+        mockMvc.perform(delete("/patients/{email}", EMAIL))
+                .andExpectAll(
+                        status().isNoContent(),
+                        content().string("")
+                );
         verify(patientService).deletePatientByEmail(EMAIL);
     }
 
@@ -285,15 +297,18 @@ public class PatientControllerTest {
     @Test
     void getAllPatients_UnexpectedError_ReturnsInternalServerError() throws Exception {
         // given
-        when(patientService.getAllPatients()).thenThrow(new RuntimeException("Database connection failed"));
+        Pageable pageable = PageRequest.of(0, 2);
+        when(patientService.getAllPatients(pageable)).thenThrow(new RuntimeException("Database connection failed"));
         // when & then
-        mockMvc.perform(get("/patients"))
+        mockMvc.perform(get("/patients")
+                        .param("page", "0")
+                        .param("size", "2"))
                 .andExpectAll(
                         status().isInternalServerError(),
                         content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
                         jsonPath("$.status").value(500),
                         jsonPath("$.detail").value("Unknown error")
                 );
-        verify(patientService).getAllPatients();
+        verify(patientService).getAllPatients(pageable);
     }
 }

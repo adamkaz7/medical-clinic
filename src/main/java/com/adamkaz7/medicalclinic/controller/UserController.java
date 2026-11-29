@@ -57,7 +57,7 @@ public class UserController {
     @Operation(summary = "Delete user")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "User deleted"),
-            @ApiResponse(responseCode = "400", description = "Cannot delete user assigned to patient",
+            @ApiResponse(responseCode = "400", description = "Cannot delete user assigned to a patient or doctor",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProblemDetail.class)))
     })
     @DeleteMapping("/{userId}")

@@ -1,9 +1,9 @@
 package com.adamkaz7.medicalclinic.controller;
 
-import com.adamkaz7.medicalclinic.command.ChangeDoctorPasswordCommand;
 import com.adamkaz7.medicalclinic.command.CreateDoctorCommand;
 import com.adamkaz7.medicalclinic.command.UpdateDoctorCommand;
 import com.adamkaz7.medicalclinic.dto.DoctorDto;
+import com.adamkaz7.medicalclinic.dto.PageDto;
 import com.adamkaz7.medicalclinic.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,8 +26,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @Tag(name = "Doctors", description = "Doctors management")
 @RestController
 @RequestMapping("/doctors")
@@ -37,7 +36,7 @@ public class DoctorController {
     @Operation(summary = "Create a doctor")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Doctor created"),
-            @ApiResponse(responseCode = "409", description = "Doctor with the provided email already exists",
+            @ApiResponse(responseCode = "409", description = "User already has a doctor profile",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping
@@ -60,8 +59,8 @@ public class DoctorController {
     @Operation(summary = "Get all doctors")
     @ApiResponse(responseCode = "200", description = "Doctor list returned")
     @GetMapping
-    public List<DoctorDto> getAllDoctors() {
-        return doctorService.getAllDoctors();
+    public PageDto<DoctorDto> getAllDoctors(Pageable pageable) {
+        return PageDto.from(doctorService.getAllDoctors(pageable));
     }
 
     @Operation(summary = "Assign doctor to a medical facilityD")
@@ -74,18 +73,6 @@ public class DoctorController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void assignDoctorToMedicalFacility(@PathVariable Long doctorId, @PathVariable Long facilityId) {
         doctorService.assignDoctorToMedicalFacility(doctorId, facilityId);
-    }
-
-    @Operation(summary = "Change doctor password")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Password changed"),
-            @ApiResponse(responseCode = "400", description = "Password is missing",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProblemDetail.class)))
-    })
-    @PatchMapping("/{doctorId}/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changeDoctorPassword(@PathVariable Long doctorId, @Valid @RequestBody ChangeDoctorPasswordCommand command) {
-        doctorService.changeDoctorPassword(doctorId, command.password());
     }
 
     @Operation(summary = "Delete doctor by ID")
@@ -103,7 +90,7 @@ public class DoctorController {
     @Operation(summary = "Update doctor by ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Doctor updated"),
-            @ApiResponse(responseCode = "409", description = "Doctor with the provided email already exists",
+            @ApiResponse(responseCode = "404", description = "Doctor not found",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/{doctorId}")

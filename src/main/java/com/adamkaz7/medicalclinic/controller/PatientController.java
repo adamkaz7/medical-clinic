@@ -2,6 +2,7 @@ package com.adamkaz7.medicalclinic.controller;
 
 import com.adamkaz7.medicalclinic.command.CreatePatientCommand;
 import com.adamkaz7.medicalclinic.command.UpdatePatientCommand;
+import com.adamkaz7.medicalclinic.dto.PageDto;
 import com.adamkaz7.medicalclinic.dto.PatientDto;
 import com.adamkaz7.medicalclinic.service.PatientService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 @Tag(name = "Patients", description = "Patients management")
 @RestController
@@ -35,8 +36,8 @@ public class PatientController {
     @Operation(summary = "Get all patients")
     @ApiResponse(responseCode = "200", description = "Patient list returned")
     @GetMapping
-    public List<PatientDto> getAllPatients() {
-        return patientService.getAllPatients();
+    public PageDto<PatientDto> getAllPatients(Pageable pageable) {
+        return PageDto.from(patientService.getAllPatients(pageable));
     }
 
     @Operation(summary = "Get patient by email")
